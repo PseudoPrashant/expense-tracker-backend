@@ -187,6 +187,28 @@ router.get('/analytics/monthly-trend', async (req, res) => {
   }
 });
 
+router.get('/export/csv', async (req, res) => {
+  try {
+    const txs = await Transaction.find({ user: req.user.id }).sort({ date: -1 });
+    const header = 'date,type,category,amount,description\n';
+    const rows = txs
+      .map((t) => [
+        new Date(t.date).toISOString(),
+        t.type,
+        t.category,
+        t.amount,
+        (t.description || '').replaceAll('"', '""'),
+      ].map((f) => (typeof f === 'string' ? `"${f}"` : f)).join(','))
+      .join('\n');
+    const csv = header + rows + '\n';
+    res.setHeader('Content-Type', 'text/csv');
+    res.setHeader('Content-Disposition', 'attachment; filename="transactions.csv"');
+    res.send(csv);
+  } catch (err) {
+    res.status(500).json({ message: 'Server error' });
+  }
+});
+
 module.exports = router;
 
 
